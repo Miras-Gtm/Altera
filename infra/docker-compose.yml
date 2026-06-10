@@ -1,0 +1,106 @@
+name: saas
+
+# Стек WhatsApp-шлюза для мульти-тенантного SaaS.
+# Evolution API + изолированные Postgres/Redis. Всё во внутренней сети,
+# Evolution слушает только 127.0.0.1 (наружу не торчит).
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: saas_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: evolution
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [saas_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  redis:
+    image: redis:7-alpine
+    container_name: saas_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    networks: [saas_net]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.7
+    container_name: saas_evolution
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"   # только локально, наружу через панель/бэкенд
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks: [saas_net]
+
+  backend:
+    build: ./backend
+    container_name: saas_backend
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_started
+    env_file: ./backend/.env
+    ports:
+      - "127.0.0.1:8090:8090"   # внутренний; Evolution зовёт http://backend:8090
+    networks: [saas_net]
+
+  panel:
+    build:
+      context: ./admin
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+    container_name: saas_panel
+    restart: unless-stopped
+    env_file: ./admin/.env
+    depends_on:
+      - backend
+    expose:
+      - "3000"
+    networks: [saas_net]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: saas_caddy
+    restart: unless-stopped
+    depends_on:
+      - panel
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [saas_net]
+
+networks:
+  saas_net:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  evolution_instances:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,7 @@
+panel.YOUR_SERVER_IP.sslip.io {
+	reverse_proxy panel:3000
+}
+
+api.YOUR_SERVER_IP.sslip.io {
+	reverse_proxy backend:8090
+}

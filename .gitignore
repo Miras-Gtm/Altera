@@ -1,0 +1,15 @@
+# secrets
+.env
+.env.local
+.env.*.local
+infra/.env
+
+# node
+node_modules/
+.next/
+dist/
+build/
+*.log
+
+# os
+.DS_Store
