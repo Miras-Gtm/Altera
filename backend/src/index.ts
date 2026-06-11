@@ -84,10 +84,7 @@ async function handleEvent(body: EvolutionEvent): Promise<void> {
       continue;
     }
 
-    // тест-режим: отвечаем только разрешённым номерам
-    const number = jid.split("@")[0];
-    if (config.replyAllowlist.length && !config.replyAllowlist.includes(number))
-      continue;
+    // тест-режим теперь per-clinic: проверяется в pipeline по ai_config.test_number
     let text = extractText(m.message);
     // голосовое сообщение → транскрибируем
     if (!text && (m.message as Record<string, unknown> | undefined)?.audioMessage) {

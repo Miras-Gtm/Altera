@@ -28,6 +28,7 @@ export async function saveAiConfig(
     typing_min_ms: Math.max(0, Math.round(num("typing_min_ms", 1500))),
     typing_max_ms: Math.max(0, Math.round(num("typing_max_ms", 4500))),
     enabled: formData.get("enabled") === "on",
+    test_number: String(formData.get("test_number") ?? "").trim() || null,
   };
 
   const db = createServiceClient();

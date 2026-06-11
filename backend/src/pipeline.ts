@@ -18,6 +18,7 @@ type AiConfig = {
   temperature?: number;
   typing_min_ms?: number;
   typing_max_ms?: number;
+  test_number?: string | null;
 };
 
 type ConvRow = {
@@ -70,6 +71,11 @@ export async function processConversation(
   const typingMax = ai?.typing_max_ms ?? 4500;
 
   const phone = customerJid.split("@")[0];
+
+  // тест-режим клиники: если задан тестовый номер — отвечаем только ему
+  const testNum = (ai?.test_number ?? "").replace(/\D/g, "");
+  if (testNum && phone.replace(/\D/g, "") !== testNum) return;
+
   const conv = await upsertConversation(tenantId, phone, pushName);
 
   // токен CRM клиники (если подключён MacDent) — включает запись на приём

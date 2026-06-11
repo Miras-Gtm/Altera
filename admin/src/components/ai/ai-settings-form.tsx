@@ -27,6 +27,7 @@ export type AiCfg = {
   typing_min_ms?: number;
   typing_max_ms?: number;
   enabled?: boolean;
+  test_number?: string | null;
 } | null;
 
 export function AiSettingsForm({
@@ -122,6 +123,23 @@ export function AiSettingsForm({
                 />
               </div>
             </div>
+          </div>
+
+          <div className="grid gap-2 rounded-md border border-dashed p-3">
+            <Label htmlFor="test_number">
+              Тестовый номер (режим проверки клиники)
+            </Label>
+            <Input
+              id="test_number"
+              name="test_number"
+              defaultValue={c.test_number ?? ""}
+              placeholder="напр. 77781074207"
+            />
+            <p className="text-xs text-muted-foreground">
+              Пока номер указан — бот отвечает <b>только ему</b> (проверка перед
+              запуском). Очистите поле → <b>боевой режим</b> (отвечает всем
+              клиентам клиники).
+            </p>
           </div>
 
           <label className="flex items-center gap-2 text-sm">

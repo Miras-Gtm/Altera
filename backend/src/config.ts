@@ -16,12 +16,6 @@ export const config = {
   evolutionKey: req("EVOLUTION_API_KEY"),
   redisUrl: process.env.REDIS_URL ?? "redis://redis:6379",
   webhookToken: process.env.WEBHOOK_TOKEN ?? "",
-  // Тест-режим: если задан, ИИ отвечает ТОЛЬКО этим номерам (через запятую).
-  // Пусто = отвечать всем (боевой режим).
-  replyAllowlist: (process.env.REPLY_ALLOWLIST ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
   // через сколько минут молчания живого администратора ИИ продолжает
   handoffMinutes: Number(process.env.HANDOFF_MINUTES ?? 7),
 };
