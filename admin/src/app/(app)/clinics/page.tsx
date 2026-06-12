@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { AddClinicDialog } from "@/components/clinics/add-clinic-dialog";
 import { DeleteClinicButton } from "@/components/clinics/delete-clinic-button";
 import { WhatsAppCell } from "@/components/clinics/whatsapp-cell";
+import { AutoRefresh } from "@/components/clinics/auto-refresh";
 import { fetchAllStates, instanceNameForTenant } from "@/lib/evolution";
 
 export default async function ClinicsPage() {
@@ -32,6 +33,7 @@ export default async function ClinicsPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh seconds={30} />
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Клиники</h1>
         <AddClinicDialog />
