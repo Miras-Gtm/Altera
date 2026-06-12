@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { createServiceClient } from "@/lib/supabase/service";
+import { encryptSecret } from "@/lib/crypto";
 
 export type AiState = { ok?: boolean; error?: string } | undefined;
 
@@ -65,7 +66,7 @@ export async function saveCrmCredentials(
       tenant_id: tenantId,
       provider: "macdent",
       base_url: baseUrl,
-      access_token_encrypted: token,
+      access_token_encrypted: encryptSecret(token),
     },
     { onConflict: "tenant_id" },
   );

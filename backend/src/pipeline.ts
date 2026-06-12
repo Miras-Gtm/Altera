@@ -5,6 +5,7 @@ import { retrieveContext } from "./rag";
 import { sendText } from "./evolution";
 import { bookingTools, runBookingTool, type BookingCtx } from "./booking";
 import { isHumanActive, recordAiSent } from "./handoff";
+import { decryptSecret } from "./crypto";
 
 const DEFAULT_PROMPT =
   "Ты — вежливый ассистент-администратор стоматологической клиники. " +
@@ -87,7 +88,17 @@ export async function processConversation(
     .select("access_token_encrypted")
     .eq("tenant_id", tenantId)
     .maybeSingle();
-  const macToken = (cred?.access_token_encrypted as string | undefined) ?? null;
+  let macToken: string | null = null;
+  const rawToken = (cred?.access_token_encrypted as string | undefined) ?? null;
+  if (rawToken) {
+    try {
+      macToken = decryptSecret(rawToken);
+    } catch (e) {
+      // ключ не совпал/повреждён — деградируем мягко: бот консультирует, но не пишет в CRM
+      console.error("CRM token decrypt failed for tenant", tenantId, e);
+      macToken = null;
+    }
+  }
 
   // сохраняем входящее
   await supabase.from("messages").insert({
