@@ -19,9 +19,6 @@ export const queue = new Queue(QUEUE_NAME, { connection: bullConnection });
 function bufKey(tenantId: string, jid: string): string {
   return `wabuf:${tenantId}:${jid}`;
 }
-function jobIdFor(tenantId: string, jid: string): string {
-  return `proc:${tenantId}:${jid}`;
-}
 
 async function debounceSeconds(tenantId: string): Promise<number> {
   const { data } = await supabase
@@ -46,15 +43,10 @@ export async function enqueueIncoming(msg: Incoming): Promise<void> {
   await redis.rpush(key, msg.text);
   await redis.expire(key, 180);
 
-  const jobId = jobIdFor(msg.tenantId, msg.customerJid);
-  const existing = await queue.getJob(jobId);
-  if (existing) {
-    try {
-      await existing.remove();
-    } catch {
-      // мог уже выполняться — игнорируем
-    }
-  }
+  // Дебаунс: каждое сообщение планирует отложенную задачу. jobId НЕ фиксируем.
+  // Раньше из-за дедупа по jobId сообщение, пришедшее пока задача уже выполнялась,
+  // терялось (add с тем же jobId = no-op). Теперь каждая задача сливает ВЕСЬ буфер:
+  // первая сработавшая обрабатывает все накопленные сообщения, остальные — no-op.
   const delay = (await debounceSeconds(msg.tenantId)) * 1000;
   await queue.add(
     "process",
@@ -64,7 +56,7 @@ export async function enqueueIncoming(msg: Incoming): Promise<void> {
       customerJid: msg.customerJid,
       pushName: msg.pushName,
     },
-    { jobId, delay, removeOnComplete: true, removeOnFail: 50 },
+    { delay, removeOnComplete: true, removeOnFail: 50 },
   );
 }
 
@@ -79,8 +71,10 @@ export const worker = new Worker(
       pushName?: string;
     };
     const key = bufKey(tenantId, customerJid);
-    const parts = await redis.lrange(key, 0, -1);
-    await redis.del(key);
+    // атомарно забираем и очищаем буфер: сообщение, пришедшее между чтением и
+    // очисткой, не потеряется (MULTI/EXEC исполняется без вклинивания rpush).
+    const res = await redis.multi().lrange(key, 0, -1).del(key).exec();
+    const parts = (res?.[0]?.[1] as string[] | null) ?? [];
     const combined = parts.join("\n").trim();
     if (!combined) return;
     await processConversation(tenantId, instance, customerJid, combined, pushName);
