@@ -23,10 +23,12 @@ import {
 export function WhatsAppCell({
   tenantId,
   status,
+  liveState,
   phone,
 }: {
   tenantId: string;
   status: string | null;
+  liveState: string;
   phone: string | null;
 }) {
   const [open, setOpen] = useState(false);
@@ -37,7 +39,11 @@ export function WhatsAppCell({
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const qrRef = useRef<string | null>(null);
 
-  const isConnected = status === "connected";
+  // Истина о подключении — ЖИВОЙ статус из Evolution, а не сохранённое поле в БД.
+  const isConnected = liveState === "open";
+  const connecting = liveState === "connecting";
+  // в БД помечено "connected", но Evolution коннекта не видит → сессия реально потеряна
+  const lost = status === "connected" && !isConnected && !connecting;
   const justConnected = state === "open";
 
   const stop = useCallback(() => {
@@ -95,8 +101,16 @@ export function WhatsAppCell({
 
   return (
     <div className="flex items-center gap-2">
-      <Badge variant={isConnected ? "default" : "secondary"}>
-        {isConnected ? `подключён${phone ? " · " + phone : ""}` : "не подключён"}
+      <Badge
+        variant={isConnected ? "default" : lost ? "destructive" : "secondary"}
+      >
+        {isConnected
+          ? `подключён${phone ? " · " + phone : ""}`
+          : connecting
+            ? "подключается…"
+            : lost
+              ? "⚠ соединение потеряно"
+              : "не подключён"}
       </Badge>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogTrigger
@@ -104,7 +118,7 @@ export function WhatsAppCell({
             <Button size="sm" variant={isConnected ? "outline" : "default"} />
           }
         >
-          {isConnected ? "Управление" : "Подключить"}
+          {isConnected ? "Управление" : lost ? "Переподключить" : "Подключить"}
         </DialogTrigger>
         <DialogContent>
           <DialogHeader>

@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { AddClinicDialog } from "@/components/clinics/add-clinic-dialog";
 import { DeleteClinicButton } from "@/components/clinics/delete-clinic-button";
 import { WhatsAppCell } from "@/components/clinics/whatsapp-cell";
+import { fetchAllStates, instanceNameForTenant } from "@/lib/evolution";
 
 export default async function ClinicsPage() {
   await requireUser();
@@ -26,6 +27,8 @@ export default async function ClinicsPage() {
   const waByTenant = new Map(
     (instances ?? []).map((i) => [i.tenant_id as string, i]),
   );
+  // живые статусы из Evolution — один запрос на все клиники
+  const liveStates = await fetchAllStates();
 
   return (
     <div className="space-y-6">
@@ -67,6 +70,9 @@ export default async function ClinicsPage() {
                     <WhatsAppCell
                       tenantId={c.id}
                       status={(waByTenant.get(c.id)?.status as string) ?? null}
+                      liveState={
+                        liveStates.get(instanceNameForTenant(c.id)) ?? "unknown"
+                      }
                       phone={
                         (waByTenant.get(c.id)?.phone_number as string) ?? null
                       }

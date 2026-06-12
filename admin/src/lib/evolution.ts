@@ -64,6 +64,27 @@ export async function fetchInstance(
   return list.find((i) => i.name === instanceName) ?? null;
 }
 
+// Живые статусы ВСЕХ инстансов одним запросом (масштабируется на много клиник):
+// имя инстанса -> реальное состояние подключения по версии Evolution.
+export async function fetchAllStates(): Promise<Map<string, EvoState>> {
+  const map = new Map<string, EvoState>();
+  try {
+    const list = (await evo("/instance/fetchInstances")) as
+      | Array<Record<string, unknown>>
+      | null;
+    if (Array.isArray(list)) {
+      for (const i of list) {
+        const name = i.name as string | undefined;
+        if (!name) continue;
+        map.set(name, (i.connectionStatus as EvoState | undefined) ?? "unknown");
+      }
+    }
+  } catch {
+    // Evolution недоступен — пустая карта, UI покажет "статус неизвестен".
+  }
+  return map;
+}
+
 // QR в формате data:image/png;base64 (готов для <img src>).
 export async function getQr(instanceName: string): Promise<EvoQr> {
   return (await evo(
