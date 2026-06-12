@@ -25,6 +25,7 @@ export async function saveAiConfig(
     model: String(formData.get("model") ?? "gpt-4o-mini"),
     temperature: Math.min(1, Math.max(0, num("temperature", 0.3))),
     debounce_seconds: Math.max(1, Math.round(num("debounce_seconds", 6))),
+    memory_messages: Math.min(50, Math.max(2, Math.round(num("memory_messages", 15)))),
     typing_min_ms: Math.max(0, Math.round(num("typing_min_ms", 1500))),
     typing_max_ms: Math.max(0, Math.round(num("typing_max_ms", 4500))),
     enabled: formData.get("enabled") === "on",

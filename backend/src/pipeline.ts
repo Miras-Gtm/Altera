@@ -8,7 +8,7 @@ import { isHumanActive, recordAiSent } from "./handoff";
 
 const DEFAULT_PROMPT =
   "Ты — вежливый ассистент-администратор стоматологической клиники. " +
-  "Отвечай кратко и по-русски, помогай узнать цены/адрес/услуги и записаться на приём. " +
+  "Отвечай кратко, помогай узнать цены/адрес/услуги и записаться на приём. " +
   "Если не знаешь точную информацию (цена, адрес, врач) — не выдумывай, скажи, что уточнишь.";
 
 type AiConfig = {
@@ -19,6 +19,7 @@ type AiConfig = {
   typing_min_ms?: number;
   typing_max_ms?: number;
   test_number?: string | null;
+  memory_messages?: number;
 };
 
 type ConvRow = {
@@ -69,6 +70,8 @@ export async function processConversation(
   const temperature = ai?.temperature ?? 0.3;
   const typingMin = ai?.typing_min_ms ?? 1500;
   const typingMax = ai?.typing_max_ms ?? 4500;
+  // сколько последних сообщений ИИ держит в памяти (настройка клиники, дефолт 15)
+  const memoryN = Math.min(50, Math.max(2, Math.round(ai?.memory_messages ?? 15)));
 
   const phone = customerJid.split("@")[0];
 
@@ -106,14 +109,14 @@ export async function processConversation(
       .eq("id", conv.id);
   }
 
-  // история (последние ~20, по возрастанию) — уже включает текущее сообщение
-  // память ИИ = последние 15 сообщений (чтобы не «забивалась» и не терялась)
+  // история по возрастанию — уже включает текущее сообщение.
+  // память ИИ = последние memoryN сообщений (настройка клиники ai_config.memory_messages)
   const { data: recent } = await supabase
     .from("messages")
     .select("role,content")
     .eq("conversation_id", conv.id)
     .order("created_at", { ascending: false })
-    .limit(15);
+    .limit(memoryN);
   const hist = (recent ?? []).slice().reverse();
 
   // RAG
@@ -136,6 +139,7 @@ export async function processConversation(
       content:
         `Сегодня ${today} (формат ДД.ММ.ГГГГ).\n` +
         systemPrompt +
+        "\n\nЯЗЫК: отвечай на том же языке, на котором написал пациент (казахский, русский и т.д.). Если пациент сменил язык — перейди на него." +
         "\n\nОтвечай на ТЕКУЩИЙ вопрос пациента полностью и кратко. Цены и услуги бери только из информации о клинике ниже; если её там нет — честно скажи, что уточнишь, и не выдумывай. НЕ переноси даты, время и имя врача из прошлых сообщений, если пациент спрашивает заново или о другом." +
         contextBlock +
         bookingInstr,

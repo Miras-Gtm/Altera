@@ -24,6 +24,7 @@ export type AiCfg = {
   model?: string;
   temperature?: number;
   debounce_seconds?: number;
+  memory_messages?: number;
   typing_min_ms?: number;
   typing_max_ms?: number;
   enabled?: boolean;
@@ -107,6 +108,21 @@ export function AiSettingsForm({
                 min="1"
                 defaultValue={c.debounce_seconds ?? 6}
               />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="memory_messages">Память ИИ, сообщений</Label>
+              <Input
+                id="memory_messages"
+                name="memory_messages"
+                type="number"
+                min="2"
+                max="50"
+                defaultValue={c.memory_messages ?? 15}
+              />
+              <p className="text-xs text-muted-foreground">
+                Сколько последних сообщений диалога видит ИИ. Меньше — дешевле, но
+                в длинной записи может забыть врача/дату. Рекоменд. 12–15.
+              </p>
             </div>
             <div className="grid gap-2">
               <Label>Имитация печати, мс (мин / макс)</Label>

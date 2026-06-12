@@ -71,6 +71,7 @@ create table if not exists public.ai_config (
   typing_min_ms    int not null default 1500,
   typing_max_ms    int not null default 4500,
   debounce_seconds int not null default 6,
+  memory_messages  int not null default 15,
   enabled          boolean not null default true,
   test_number      text,
   created_at       timestamptz not null default now(),
